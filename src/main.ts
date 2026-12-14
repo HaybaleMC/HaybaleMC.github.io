@@ -151,13 +151,11 @@ function renderBuildsForVersion(): void {
   const titleEl = document.getElementById('latest-title')
   const detailsEl = document.getElementById('latest-details')
   const jarLink = document.getElementById('latest-jar-link') as HTMLAnchorElement | null
-  const jarLabel = document.getElementById('latest-jar-label')
   const startCmd = document.getElementById('start-command')
 
   if (titleEl) titleEl.textContent = `Haybale ${latest.tag}`
   if (detailsEl) detailsEl.textContent = `${latest.jar.name} · ${size} · ${published}`
   if (jarLink) jarLink.href = latest.jar.browser_download_url
-  if (jarLabel) jarLabel.textContent = 'Download JAR'
   if (startCmd) {
     startCmd.textContent = `java -Xms2G -Xmx4G -XX:+UseG1GC -jar ${latest.jar.name} --nogui`
   }
@@ -193,7 +191,8 @@ function renderBuildsForVersion(): void {
     const dl = document.createElement('a')
     dl.className = 'build-dl'
     dl.href = build.jar.browser_download_url
-    dl.innerHTML = `${ICON_DOWNLOAD}<span>JAR</span>`
+    dl.innerHTML = ICON_DOWNLOAD
+    dl.title = `Download ${build.jar.name}`
     dl.setAttribute('aria-label', `Download ${build.jar.name}`)
 
     row.append(tag, headline, meta, dl)
