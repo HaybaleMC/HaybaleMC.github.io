@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Haybale — Region-threaded Minecraft 26.3 server</title>
+    <meta
+      name="description"
+      content="Bringing practical Paper/Bukkit plugin compatibility to region-threaded Minecraft servers without weakening thread safety."
+    />
+    <meta property="og:title" content="Haybale" />
+    <meta
+      property="og:description"
+      content="Bringing practical Paper/Bukkit plugin compatibility to region-threaded Minecraft servers without weakening thread safety."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://haybalemc.github.io/" />
+    <meta property="og:image" content="https://haybalemc.github.io/og-banner.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#110f0d" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <script>
+      (() => {
+        const stored = localStorage.getItem('haybale-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored === 'light' || stored === 'dark' ? stored : (prefersDark ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/" aria-label="Haybale home">
+          <img src="/logo.svg" alt="" width="28" height="18" />
+          <span>Haybale</span>
+        </a>
+
+        <nav class="nav" aria-label="Primary">
+          <a href="#downloads">Downloads</a>
+          <a href="https://haybalemc.github.io/docs/">Docs</a>
+          <a href="https://haybalemc.github.io/docs/compatibility/plugins">Plugins</a>
+          <a href="https://discord.gg/hZAaKgrHAW" target="_blank" rel="noreferrer">Discord</a>
+          <a href="https://github.com/HaybaleMC/Haybale" target="_blank" rel="noreferrer">GitHub</a>
+          <button
+            id="theme-toggle"
+            class="theme-toggle"
+            type="button"
+            aria-label="Toggle color theme"
+            title="Toggle theme"
+          >
+            <span id="theme-icon" aria-hidden="true"></span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="container hero-inner">
+          <div class="hero-copy">
+            <p class="eyebrow">Minecraft 26.3 · Canvas / Folia Fork · Java 25</p>
+            <h1>Haybale</h1>
+            <p class="lead">
+              Bringing practical Paper/Bukkit plugin compatibility to region-threaded Minecraft
+              servers without weakening thread safety.
+            </p>
+            <div class="actions">
+              <a
+                id="hero-download"
+                class="btn btn-primary"
+                href="https://github.com/HaybaleMC/Haybale/releases"
+              >
+                Download Latest
+              </a>
+              <a class="btn btn-secondary" href="https://haybalemc.github.io/docs/">
+                Read Docs
+              </a>
+            </div>
+            <p id="hero-meta" class="meta-line">Loading latest release from GitHub…</p>
+          </div>
+
+          <div class="hero-art" aria-hidden="true">
+            <img src="/logo.svg" alt="Haybale logo" width="320" height="203" />
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="grid-3">
+            <article class="feature">
+              <h2>Safe Bridges</h2>
+              <p>
+                Translates legacy Bukkit schedulers, sync teleports, global world setters, and
+                off-global console commands onto Folia's thread-safe APIs. Every bridge can be
+                toggled in <code>config/haybale.yml</code>.
+              </p>
+            </article>
+            <article class="feature">
+              <h2>Strict Thread Checks</h2>
+              <p>
+                <code>TickThread</code> and <code>RegionizedServer</code> guards are never weakened
+                or disabled, and <code>isFoliaSupported()</code> is never faked. Cross-region edits
+                still fail safely.
+              </p>
+            </article>
+            <article class="feature">
+              <h2>Per-Plugin Diagnostics</h2>
+              <p>
+                Tracks thread violations, scheduler errors, unsupported API calls, and bridge hits
+                per plugin with <code>/haybale diagnostics</code> and plain-text report exports.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="downloads" class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2>Downloads</h2>
+            <a
+              class="text-link"
+              href="https://github.com/HaybaleMC/Haybale/releases"
+              target="_blank"
+              rel="noreferrer"
+            >
+              All GitHub Releases →
+            </a>
+          </div>
+
+          <div class="download-box">
+            <div class="download-main">
+              <div>
+                <p class="label">Latest Paperclip Build</p>
+                <p id="latest-title" class="download-title">Haybale (Minecraft 26.3)</p>
+                <p id="latest-details" class="muted">Fetching release details…</p>
+              </div>
+              <div class="download-actions">
+                <a
+                  id="latest-jar-link"
+                  class="btn btn-primary"
+                  href="https://github.com/HaybaleMC/Haybale/releases"
+                >
+                  Download JAR
+                </a>
+                <a
+                  id="latest-sha-link"
+                  class="btn btn-secondary"
+                  href="https://github.com/HaybaleMC/Haybale/releases"
+                  hidden
+                >
+                  SHA-256
+                </a>
+              </div>
+            </div>
+
+            <div class="command-row">
+              <code id="start-command">java -Xms2G -Xmx4G -XX:+UseG1GC -jar haybale-26.3-5.jar --nogui</code>
+              <button id="copy-cmd" class="btn-inline" type="button">Copy</button>
+            </div>
+
+            <p class="egg-note">
+              Running Pterodactyl or Pelican?
+              <a
+                href="https://raw.githubusercontent.com/HaybaleMC/Haybale/main/docs/pterodactyl/egg-haybale.json"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Import the official Haybale Egg
+              </a>
+              or follow the
+              <a href="https://haybalemc.github.io/docs/guide/getting-started">setup guide</a>.
+            </p>
+          </div>
+
+          <div class="releases-wrap">
+            <h3 class="subhead">Recent Releases</h3>
+            <div id="releases-list" class="releases-list" aria-live="polite">
+              <p class="muted">Loading recent releases…</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2>Verified Performance</h2>
+            <a class="text-link" href="https://haybalemc.github.io/docs/compatibility/benchmarks">
+              Full Benchmarks →
+            </a>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat">
+              <span class="stat-value">~20.00</span>
+              <span class="stat-label">Active-region TPS (4 regions, 120 entities)</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value">&lt; 0.4 ms</span>
+              <span class="stat-label">Active-region 5s MSPT</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value">0</span>
+              <span class="stat-label">GC pauses across 300-tick runs</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value">Java 25</span>
+              <span class="stat-label">Minecraft 26.3 on Canvas / Folia</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p class="muted">HaybaleMC · Licensed under GPL-3.0</p>
+        <div class="footer-links">
+          <a href="https://haybalemc.github.io/docs/">Docs</a>
+          <a href="https://github.com/HaybaleMC/Haybale" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://discord.gg/hZAaKgrHAW" target="_blank" rel="noreferrer">Discord</a>
+          <a
+            href="https://bstats.org/plugin/server-implementation/Haybale/36031"
+            target="_blank"
+            rel="noreferrer"
+          >
+            bStats
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
