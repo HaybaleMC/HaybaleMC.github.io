@@ -44,22 +44,20 @@ function findShaAsset(assets: ReleaseAsset[], jarName: string): ReleaseAsset | u
 
 function setupThemeToggle(): void {
   const button = document.getElementById('theme-toggle')
-  const icon = document.getElementById('theme-icon')
-  if (!button || !icon) return
+  if (!button) return
 
-  const render = (): void => {
+  const updateLabel = (): void => {
     const isDark = document.documentElement.dataset.theme === 'dark'
-    icon.textContent = isDark ? '☀' : '☾'
     button.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode')
   }
 
-  render()
+  updateLabel()
 
   button.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
     document.documentElement.dataset.theme = next
     localStorage.setItem('haybale-theme', next)
-    render()
+    updateLabel()
   })
 }
 
