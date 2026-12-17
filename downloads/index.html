@@ -132,15 +132,45 @@
             <div class="latest-header">
               <div>
                 <p id="latest-title" class="download-title">Haybale 26.3</p>
-                <p id="latest-details" class="muted">Loading latest stable build…</p>
+                <p id="latest-details" class="download-meta">Loading latest stable build…</p>
               </div>
-              <a
-                id="latest-jar-link"
-                class="btn btn-primary"
-                href="https://github.com/HaybaleMC/Haybale/releases"
-              >
-                Download JAR
-              </a>
+              <div class="latest-cta">
+                <a
+                  id="latest-jar-link"
+                  class="btn btn-primary"
+                  href="https://github.com/HaybaleMC/Haybale/releases"
+                >
+                  Download JAR
+                </a>
+                <button
+                  id="toggle-dev-builds"
+                  class="dev-inline-toggle"
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="dev-builds-panel"
+                >
+                  <span id="dev-toggle-label">Show dev builds</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="dev-builds-panel" class="dev-panel" hidden>
+              <div id="dev-latest-card" class="dev-row" hidden>
+                <div>
+                  <p id="dev-latest-title" class="dev-title">Haybale Dev</p>
+                  <p id="dev-latest-details" class="download-meta"></p>
+                </div>
+                <a
+                  id="dev-latest-jar-link"
+                  class="btn btn-secondary"
+                  href="https://github.com/HaybaleMC/Haybale/releases"
+                >
+                  Download Dev JAR
+                </a>
+              </div>
+              <p id="dev-empty-msg" class="download-meta" hidden>
+                No development builds published yet.
+              </p>
             </div>
 
             <div class="setup-box">
@@ -175,8 +205,8 @@
 
           <div class="builds-section">
             <div class="builds-head">
-              <h2 id="builds-heading" class="subhead">Stable Builds</h2>
-              <span id="builds-count" class="muted"></span>
+              <h2 id="builds-heading" class="subhead">Previous Builds</h2>
+              <span id="builds-count" class="builds-count"></span>
             </div>
             <div id="releases-list" class="builds-list" aria-live="polite">
               <p class="muted">Loading builds…</p>
@@ -184,48 +214,6 @@
             <button id="toggle-older-builds" class="older-link" type="button" hidden>
               Show older builds
             </button>
-          </div>
-
-          <div class="dev-section">
-            <button
-              id="toggle-dev-builds"
-              class="dev-toggle"
-              type="button"
-              aria-expanded="false"
-              aria-controls="dev-builds-panel"
-            >
-              <span class="dev-toggle-copy">
-                <span class="dev-toggle-title">Development Builds</span>
-                <span id="dev-toggle-sub" class="muted">Experimental releases for upcoming Minecraft versions</span>
-              </span>
-              <span id="dev-toggle-label" class="dev-toggle-action">Show</span>
-            </button>
-
-            <div id="dev-builds-panel" class="dev-panel" hidden>
-              <p class="dev-note">
-                Experimental pre-release builds. Back up worlds before testing in production.
-              </p>
-
-              <div id="dev-latest-card" class="latest-card dev-latest" hidden>
-                <div class="latest-header">
-                  <div>
-                    <p id="dev-latest-title" class="download-title">Haybale Dev</p>
-                    <p id="dev-latest-details" class="muted"></p>
-                  </div>
-                  <a
-                    id="dev-latest-jar-link"
-                    class="btn btn-secondary"
-                    href="https://github.com/HaybaleMC/Haybale/releases"
-                  >
-                    Download Dev JAR
-                  </a>
-                </div>
-              </div>
-
-              <div id="dev-releases-list" class="builds-list" aria-live="polite">
-                <p class="muted">No development builds published yet.</p>
-              </div>
-            </div>
           </div>
         </div>
       </section>

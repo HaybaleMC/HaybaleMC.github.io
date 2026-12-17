@@ -8,8 +8,6 @@ interface ReleaseAsset {
 
 interface GitHubRelease {
   tag_name: string
-  name: string | null
-  body: string | null
   published_at: string
   draft: boolean
   prerelease: boolean
@@ -19,7 +17,6 @@ interface GitHubRelease {
 interface ParsedBuild {
   mcVersion: string
   tag: string
-  summary: string
   publishedAt: string
   isDev: boolean
   jar: ReleaseAsset
@@ -55,22 +52,6 @@ function findJarAsset(assets: ReleaseAsset[]): ReleaseAsset | undefined {
   return assets.find((a) => a.name.startsWith('haybale-') && a.name.endsWith('.jar'))
 }
 
-function extractSummary(release: GitHubRelease): string {
-  const body = release.body ?? ''
-  for (const rawLine of body.split('\n')) {
-    const line = rawLine.trim()
-    if (!line || line.startsWith('#') || line.startsWith('**Full Changelog**')) continue
-    const cleaned = line
-      .replace(/^[-*]\s+/, '')
-      .replace(/\s+by\s+@\S+\s+in\s+https?:\/\/\S+$/i, '')
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-      .replace(/`/g, '')
-      .trim()
-    if (cleaned.length > 0) return cleaned
-  }
-  return release.name || `Haybale ${release.tag_name}`
-}
-
 function parseRelease(release: GitHubRelease): ParsedBuild | null {
   if (release.draft) return null
   const jar = findJarAsset(release.assets)
@@ -81,7 +62,6 @@ function parseRelease(release: GitHubRelease): ParsedBuild | null {
   return {
     mcVersion: match ? match[1] : '26.3',
     tag: release.tag_name,
-    summary: extractSummary(release),
     publishedAt: release.published_at,
     isDev,
     jar,
@@ -96,10 +76,6 @@ function createBuildRow(build: ParsedBuild): HTMLDivElement {
   tag.className = 'build-tag'
   tag.textContent = build.tag
 
-  const headline = document.createElement('p')
-  headline.className = 'build-headline'
-  headline.textContent = build.summary
-
   const meta = document.createElement('span')
   meta.className = 'build-meta'
   meta.textContent = `${formatDate(build.publishedAt)} · ${formatBytes(build.jar.size)}`
@@ -111,7 +87,7 @@ function createBuildRow(build: ParsedBuild): HTMLDivElement {
   dl.title = `Download ${build.jar.name}`
   dl.setAttribute('aria-label', `Download ${build.jar.name}`)
 
-  row.append(tag, headline, meta, dl)
+  row.append(tag, meta, dl)
   return row
 }
 
@@ -184,7 +160,7 @@ function setupDevToggle(): void {
     const next = !expanded
     btn.setAttribute('aria-expanded', String(next))
     panel.hidden = !next
-    if (label) label.textContent = next ? 'Hide' : 'Show'
+    if (label) label.textContent = next ? 'Hide dev builds' : 'Show dev builds'
   })
 }
 
@@ -208,27 +184,35 @@ function renderStableBuilds(): void {
     startCmd.textContent = `java -Xms2G -Xmx4G -XX:+UseG1GC -jar ${latest.jar.name} --nogui`
   }
 
+  const older = filtered.slice(1)
   const headingEl = document.getElementById('builds-heading')
   const countEl = document.getElementById('builds-count')
-  if (headingEl) headingEl.textContent = `Minecraft ${selectedVersion}`
-  if (countEl) countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'release' : 'releases'}`
+  if (headingEl) headingEl.textContent = `Previous ${selectedVersion} Builds`
+  if (countEl) countEl.textContent = `${older.length} ${older.length === 1 ? 'build' : 'builds'}`
 
   const listEl = document.getElementById('releases-list')
   const toggleBtn = document.getElementById('toggle-older-builds') as HTMLButtonElement | null
   if (!listEl) return
 
-  const visible = showAllBuilds ? filtered : filtered.slice(0, 5)
+  const visible = showAllBuilds ? older : older.slice(0, 5)
   listEl.innerHTML = ''
-  for (const build of visible) {
-    listEl.appendChild(createBuildRow(build))
+  if (visible.length === 0) {
+    const empty = document.createElement('p')
+    empty.className = 'download-meta'
+    empty.textContent = 'No older builds for this version.'
+    listEl.appendChild(empty)
+  } else {
+    for (const build of visible) {
+      listEl.appendChild(createBuildRow(build))
+    }
   }
 
   if (toggleBtn) {
-    if (filtered.length > 5) {
+    if (older.length > 5) {
       toggleBtn.hidden = false
       toggleBtn.textContent = showAllBuilds
         ? 'Show fewer'
-        : `Show all ${filtered.length} releases`
+        : `Show all ${older.length} older builds`
     } else {
       toggleBtn.hidden = true
     }
@@ -236,39 +220,26 @@ function renderStableBuilds(): void {
 }
 
 function renderDevBuilds(): void {
-  const subEl = document.getElementById('dev-toggle-sub')
   const latestCard = document.getElementById('dev-latest-card')
   const latestTitle = document.getElementById('dev-latest-title')
   const latestDetails = document.getElementById('dev-latest-details')
   const latestLink = document.getElementById('dev-latest-jar-link') as HTMLAnchorElement | null
-  const listEl = document.getElementById('dev-releases-list')
-  if (!listEl) return
+  const emptyMsg = document.getElementById('dev-empty-msg')
 
   if (devBuilds.length === 0) {
     if (latestCard) latestCard.hidden = true
-    listEl.innerHTML = ''
-    const empty = document.createElement('p')
-    empty.className = 'muted'
-    empty.textContent = 'No development builds published yet.'
-    listEl.appendChild(empty)
+    if (emptyMsg) emptyMsg.hidden = false
     return
   }
 
   const latestDev = devBuilds[0]
-  if (subEl) {
-    subEl.textContent = `Latest dev: ${latestDev.tag} (Minecraft ${latestDev.mcVersion})`
-  }
+  if (emptyMsg) emptyMsg.hidden = true
   if (latestCard) latestCard.hidden = false
-  if (latestTitle) latestTitle.textContent = `Haybale ${latestDev.tag}`
+  if (latestTitle) latestTitle.textContent = `Haybale ${latestDev.tag} (Dev)`
   if (latestDetails) {
     latestDetails.textContent = `${latestDev.jar.name} · ${formatBytes(latestDev.jar.size)} · ${formatDate(latestDev.publishedAt)}`
   }
   if (latestLink) latestLink.href = latestDev.jar.browser_download_url
-
-  listEl.innerHTML = ''
-  for (const build of devBuilds.slice(0, 10)) {
-    listEl.appendChild(createBuildRow(build))
-  }
 }
 
 function renderFallback(): void {
