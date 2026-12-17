@@ -12,6 +12,7 @@ interface GitHubRelease {
   body: string | null
   published_at: string
   draft: boolean
+  prerelease: boolean
   assets: ReleaseAsset[]
 }
 
@@ -20,6 +21,7 @@ interface ParsedBuild {
   tag: string
   summary: string
   publishedAt: string
+  isDev: boolean
   jar: ReleaseAsset
 }
 
@@ -29,7 +31,8 @@ const RELEASES_PAGE = 'https://github.com/HaybaleMC/Haybale/releases'
 const ICON_DOWNLOAD =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"><path d="M3 14.25C3.41421 14.25 3.75 14.5858 3.75 15C3.75 16.4354 3.75159 17.4365 3.85315 18.1919C3.9518 18.9257 4.13225 19.3142 4.40901 19.591C4.68577 19.8678 5.07435 20.0482 5.80812 20.1469C6.56347 20.2484 7.56459 20.25 9 20.25H15C16.4354 20.25 17.4365 20.2484 18.1919 20.1469C18.9257 20.0482 19.3142 19.8678 19.591 19.591C19.8678 19.3142 20.0482 18.9257 20.1469 18.1919C20.2484 17.4365 20.25 16.4354 20.25 15C20.25 14.5858 20.5858 14.25 21 14.25C21.4142 14.25 21.75 14.5858 21.75 15V15.0549C21.75 16.4225 21.75 17.5248 21.6335 18.3918C21.5125 19.2919 21.2536 20.0497 20.6517 20.6516C20.0497 21.2536 19.2919 21.5125 18.3918 21.6335C17.5248 21.75 16.4225 21.75 15.0549 21.75H8.94513C7.57754 21.75 6.47522 21.75 5.60825 21.6335C4.70814 21.5125 3.95027 21.2536 3.34835 20.6517C2.74643 20.0497 2.48754 19.2919 2.36652 18.3918C2.24996 17.5248 2.24998 16.4225 2.25 15.0549C2.25 15.0366 2.25 15.0183 2.25 15C2.25 14.5858 2.58579 14.25 3 14.25Z" opacity=".5"/><path d="M12 16.75C12.2106 16.75 12.4114 16.6615 12.5535 16.5061L16.5535 12.1311C16.833 11.8254 16.8118 11.351 16.5061 11.0715C16.2004 10.792 15.726 10.8132 15.4465 11.1189L12.75 14.0682V3C12.75 2.58579 12.4142 2.25 12 2.25C11.5858 2.25 11.25 2.58579 11.25 3V14.0682L8.55353 11.1189C8.27403 10.8132 7.79963 10.792 7.49393 11.0715C7.18823 11.351 7.16698 11.8254 7.44648 12.1311L11.4465 16.5061C11.5886 16.6615 11.7894 16.75 12 16.75Z"/></g></svg>'
 
-let allBuilds: ParsedBuild[] = []
+let stableBuilds: ParsedBuild[] = []
+let devBuilds: ParsedBuild[] = []
 let selectedVersion = ''
 let showAllBuilds = false
 
@@ -72,14 +75,44 @@ function parseRelease(release: GitHubRelease): ParsedBuild | null {
   if (release.draft) return null
   const jar = findJarAsset(release.assets)
   if (!jar) return null
-  const match = /^v?([0-9.]+)-\d+$/.exec(release.tag_name)
+  const match = /^v?([0-9.]+)-/.exec(release.tag_name)
+  const isDev =
+    release.prerelease || /-(alpha|beta|rc|dev)\b/i.test(release.tag_name)
   return {
     mcVersion: match ? match[1] : '26.3',
     tag: release.tag_name,
     summary: extractSummary(release),
     publishedAt: release.published_at,
+    isDev,
     jar,
   }
+}
+
+function createBuildRow(build: ParsedBuild): HTMLDivElement {
+  const row = document.createElement('div')
+  row.className = 'build-row'
+
+  const tag = document.createElement('span')
+  tag.className = 'build-tag'
+  tag.textContent = build.tag
+
+  const headline = document.createElement('p')
+  headline.className = 'build-headline'
+  headline.textContent = build.summary
+
+  const meta = document.createElement('span')
+  meta.className = 'build-meta'
+  meta.textContent = `${formatDate(build.publishedAt)} · ${formatBytes(build.jar.size)}`
+
+  const dl = document.createElement('a')
+  dl.className = 'build-dl'
+  dl.href = build.jar.browser_download_url
+  dl.innerHTML = ICON_DOWNLOAD
+  dl.title = `Download ${build.jar.name}`
+  dl.setAttribute('aria-label', `Download ${build.jar.name}`)
+
+  row.append(tag, headline, meta, dl)
+  return row
 }
 
 function setupThemeToggle(): void {
@@ -140,8 +173,23 @@ function setupTabs(): void {
   })
 }
 
-function renderBuildsForVersion(): void {
-  const filtered = allBuilds.filter((b) => b.mcVersion === selectedVersion)
+function setupDevToggle(): void {
+  const btn = document.getElementById('toggle-dev-builds')
+  const panel = document.getElementById('dev-builds-panel')
+  const label = document.getElementById('dev-toggle-label')
+  if (!btn || !panel) return
+
+  btn.addEventListener('click', () => {
+    const expanded = btn.getAttribute('aria-expanded') === 'true'
+    const next = !expanded
+    btn.setAttribute('aria-expanded', String(next))
+    panel.hidden = !next
+    if (label) label.textContent = next ? 'Hide' : 'Show'
+  })
+}
+
+function renderStableBuilds(): void {
+  const filtered = stableBuilds.filter((b) => b.mcVersion === selectedVersion)
   if (filtered.length === 0) return
 
   const latest = filtered[0]
@@ -171,32 +219,8 @@ function renderBuildsForVersion(): void {
 
   const visible = showAllBuilds ? filtered : filtered.slice(0, 5)
   listEl.innerHTML = ''
-
   for (const build of visible) {
-    const row = document.createElement('div')
-    row.className = 'build-row'
-
-    const tag = document.createElement('span')
-    tag.className = 'build-tag'
-    tag.textContent = build.tag
-
-    const headline = document.createElement('p')
-    headline.className = 'build-headline'
-    headline.textContent = build.summary
-
-    const meta = document.createElement('span')
-    meta.className = 'build-meta'
-    meta.textContent = `${formatDate(build.publishedAt)} · ${formatBytes(build.jar.size)}`
-
-    const dl = document.createElement('a')
-    dl.className = 'build-dl'
-    dl.href = build.jar.browser_download_url
-    dl.innerHTML = ICON_DOWNLOAD
-    dl.title = `Download ${build.jar.name}`
-    dl.setAttribute('aria-label', `Download ${build.jar.name}`)
-
-    row.append(tag, headline, meta, dl)
-    listEl.appendChild(row)
+    listEl.appendChild(createBuildRow(build))
   }
 
   if (toggleBtn) {
@@ -208,6 +232,42 @@ function renderBuildsForVersion(): void {
     } else {
       toggleBtn.hidden = true
     }
+  }
+}
+
+function renderDevBuilds(): void {
+  const subEl = document.getElementById('dev-toggle-sub')
+  const latestCard = document.getElementById('dev-latest-card')
+  const latestTitle = document.getElementById('dev-latest-title')
+  const latestDetails = document.getElementById('dev-latest-details')
+  const latestLink = document.getElementById('dev-latest-jar-link') as HTMLAnchorElement | null
+  const listEl = document.getElementById('dev-releases-list')
+  if (!listEl) return
+
+  if (devBuilds.length === 0) {
+    if (latestCard) latestCard.hidden = true
+    listEl.innerHTML = ''
+    const empty = document.createElement('p')
+    empty.className = 'muted'
+    empty.textContent = 'No development builds published yet.'
+    listEl.appendChild(empty)
+    return
+  }
+
+  const latestDev = devBuilds[0]
+  if (subEl) {
+    subEl.textContent = `Latest dev: ${latestDev.tag} (Minecraft ${latestDev.mcVersion})`
+  }
+  if (latestCard) latestCard.hidden = false
+  if (latestTitle) latestTitle.textContent = `Haybale ${latestDev.tag}`
+  if (latestDetails) {
+    latestDetails.textContent = `${latestDev.jar.name} · ${formatBytes(latestDev.jar.size)} · ${formatDate(latestDev.publishedAt)}`
+  }
+  if (latestLink) latestLink.href = latestDev.jar.browser_download_url
+
+  listEl.innerHTML = ''
+  for (const build of devBuilds.slice(0, 10)) {
+    listEl.appendChild(createBuildRow(build))
   }
 }
 
@@ -238,50 +298,57 @@ async function loadReleases(): Promise<void> {
       return
     }
     const raw = (await response.json()) as GitHubRelease[]
-    allBuilds = raw.map(parseRelease).filter((b): b is ParsedBuild => b !== null)
-    if (allBuilds.length === 0) {
+    const parsed = raw.map(parseRelease).filter((b): b is ParsedBuild => b !== null)
+    if (parsed.length === 0) {
       renderFallback()
       return
     }
 
-    const newest = allBuilds[0]
+    stableBuilds = parsed.filter((b) => !b.isDev)
+    devBuilds = parsed.filter((b) => b.isDev)
+
+    const primaryBuild = stableBuilds[0] ?? parsed[0]
     const heroDownload = document.getElementById('hero-download') as HTMLAnchorElement | null
     const heroMeta = document.getElementById('hero-meta')
     if (heroDownload) {
-      heroDownload.href = newest.jar.browser_download_url
-      heroDownload.textContent = `Download ${newest.tag}`
+      heroDownload.href = '/downloads/'
+      heroDownload.textContent = `Download ${primaryBuild.tag}`
     }
     if (heroMeta) {
-      heroMeta.textContent = `${newest.jar.name} · ${formatBytes(newest.jar.size)} · Released ${formatDate(newest.publishedAt)}`
+      heroMeta.textContent = `${primaryBuild.jar.name} · ${formatBytes(primaryBuild.jar.size)} · Released ${formatDate(primaryBuild.publishedAt)}`
     }
 
-    const versions = Array.from(new Set(allBuilds.map((b) => b.mcVersion)))
-    selectedVersion = versions[0]
+    if (stableBuilds.length > 0) {
+      const versions = Array.from(new Set(stableBuilds.map((b) => b.mcVersion)))
+      selectedVersion = versions[0]
 
-    const selectEl = document.getElementById('mc-version-select') as HTMLSelectElement | null
-    if (selectEl) {
-      selectEl.innerHTML = ''
-      for (const v of versions) {
-        const opt = document.createElement('option')
-        opt.value = v
-        opt.textContent = v
-        selectEl.appendChild(opt)
+      const selectEl = document.getElementById('mc-version-select') as HTMLSelectElement | null
+      if (selectEl) {
+        selectEl.innerHTML = ''
+        for (const v of versions) {
+          const opt = document.createElement('option')
+          opt.value = v
+          opt.textContent = v
+          selectEl.appendChild(opt)
+        }
+        selectEl.value = selectedVersion
+        selectEl.addEventListener('change', () => {
+          selectedVersion = selectEl.value
+          showAllBuilds = false
+          renderStableBuilds()
+        })
       }
-      selectEl.value = selectedVersion
-      selectEl.addEventListener('change', () => {
-        selectedVersion = selectEl.value
-        showAllBuilds = false
-        renderBuildsForVersion()
+
+      const toggleBtn = document.getElementById('toggle-older-builds')
+      toggleBtn?.addEventListener('click', () => {
+        showAllBuilds = !showAllBuilds
+        renderStableBuilds()
       })
+
+      renderStableBuilds()
     }
 
-    const toggleBtn = document.getElementById('toggle-older-builds')
-    toggleBtn?.addEventListener('click', () => {
-      showAllBuilds = !showAllBuilds
-      renderBuildsForVersion()
-    })
-
-    renderBuildsForVersion()
+    renderDevBuilds()
   } catch {
     renderFallback()
   }
@@ -289,6 +356,7 @@ async function loadReleases(): Promise<void> {
 
 setupThemeToggle()
 setupTabs()
+setupDevToggle()
 bindCopyButton('copy-cmd', 'start-command')
 bindCopyButton('copy-egg', 'egg-url')
 void loadReleases()
