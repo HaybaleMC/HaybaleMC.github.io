@@ -30,6 +30,7 @@ const ICON_DOWNLOAD =
 
 let stableBuilds: ParsedBuild[] = []
 let devBuilds: ParsedBuild[] = []
+let activeChannel: 'stable' | 'dev' = 'stable'
 let selectedVersion = ''
 let showAllBuilds = false
 
@@ -149,97 +150,155 @@ function setupTabs(): void {
   })
 }
 
-function setupDevToggle(): void {
-  const btn = document.getElementById('toggle-dev-builds')
-  const panel = document.getElementById('dev-builds-panel')
-  const label = document.getElementById('dev-toggle-label')
-  if (!btn || !panel) return
-
-  btn.addEventListener('click', () => {
-    const expanded = btn.getAttribute('aria-expanded') === 'true'
-    const next = !expanded
-    btn.setAttribute('aria-expanded', String(next))
-    panel.hidden = !next
-    if (label) label.textContent = next ? 'Hide dev builds' : 'Show dev builds'
-  })
+function getActivePool(): ParsedBuild[] {
+  return activeChannel === 'dev' ? devBuilds : stableBuilds
 }
 
-function renderStableBuilds(): void {
-  const filtered = stableBuilds.filter((b) => b.mcVersion === selectedVersion)
-  if (filtered.length === 0) return
+function syncVersionSelect(): void {
+  const pool = getActivePool()
+  const versions = Array.from(new Set(pool.map((b) => b.mcVersion)))
+  const selectEl = document.getElementById('mc-version-select') as HTMLSelectElement | null
+  if (!selectEl) return
 
-  const latest = filtered[0]
-  const published = formatDate(latest.publishedAt)
-  const size = formatBytes(latest.jar.size)
+  selectEl.innerHTML = ''
+  if (versions.length === 0) {
+    const opt = document.createElement('option')
+    opt.value = ''
+    opt.textContent = '—'
+    selectEl.appendChild(opt)
+    selectedVersion = ''
+    return
+  }
+
+  for (const v of versions) {
+    const opt = document.createElement('option')
+    opt.value = v
+    opt.textContent = v
+    selectEl.appendChild(opt)
+  }
+
+  if (!versions.includes(selectedVersion)) {
+    selectedVersion = versions[0]
+  }
+  selectEl.value = selectedVersion
+}
+
+function renderActiveChannel(): void {
+  const pool = getActivePool()
+  const noticeEl = document.getElementById('channel-notice')
+  const toggleBtn = document.getElementById('toggle-channel') as HTMLButtonElement | null
+  const toggleLabel = document.getElementById('channel-toggle-label')
+
+  const isDev = activeChannel === 'dev'
+  if (noticeEl) noticeEl.hidden = !isDev
+  if (toggleBtn) {
+    toggleBtn.setAttribute('aria-pressed', String(isDev))
+    toggleBtn.classList.toggle('is-active', isDev)
+  }
+  if (toggleLabel) {
+    if (isDev) {
+      const stableVer = stableBuilds[0]?.mcVersion
+      toggleLabel.textContent = stableVer
+        ? `Back to stable builds (${stableVer})`
+        : 'Back to stable builds'
+    } else {
+      const devVer = devBuilds[0]?.mcVersion
+      toggleLabel.textContent = devVer
+        ? `Toggle experimental builds (${devVer})`
+        : 'Toggle experimental builds'
+    }
+  }
+
+  syncVersionSelect()
 
   const titleEl = document.getElementById('latest-title')
   const detailsEl = document.getElementById('latest-details')
   const jarLink = document.getElementById('latest-jar-link') as HTMLAnchorElement | null
   const startCmd = document.getElementById('start-command')
+  const headingEl = document.getElementById('builds-heading')
+  const countEl = document.getElementById('builds-count')
+  const listEl = document.getElementById('releases-list')
+  const olderBtn = document.getElementById('toggle-older-builds') as HTMLButtonElement | null
 
-  if (titleEl) titleEl.textContent = `Haybale ${latest.tag}`
-  if (detailsEl) detailsEl.textContent = `${latest.jar.name} · ${size} · ${published}`
-  if (jarLink) jarLink.href = latest.jar.browser_download_url
+  const filtered = pool.filter((b) => b.mcVersion === selectedVersion)
+
+  if (filtered.length === 0) {
+    if (titleEl) titleEl.textContent = isDev ? 'No dev builds yet' : 'No stable builds'
+    if (detailsEl) {
+      detailsEl.textContent = isDev
+        ? 'Development builds appear here once published.'
+        : 'Check GitHub Releases.'
+    }
+    if (jarLink) {
+      jarLink.href = RELEASES_PAGE
+      jarLink.classList.add('is-disabled')
+    }
+    if (headingEl) headingEl.textContent = isDev ? 'Experimental Builds' : 'Builds'
+    if (countEl) countEl.textContent = '0 builds'
+    if (listEl) {
+      listEl.innerHTML = ''
+      const msg = document.createElement('p')
+      msg.className = 'download-meta'
+      msg.textContent = isDev
+        ? 'No experimental builds are published yet.'
+        : 'No builds available.'
+      listEl.appendChild(msg)
+    }
+    if (olderBtn) olderBtn.hidden = true
+    return
+  }
+
+  const latest = filtered[0]
+  if (titleEl) {
+    titleEl.textContent = `Download Haybale ${latest.tag}`
+  }
+  if (detailsEl) {
+    detailsEl.textContent = `${formatBytes(latest.jar.size)} · ${formatDate(latest.publishedAt)}`
+  }
+  if (jarLink) {
+    jarLink.href = latest.jar.browser_download_url
+    jarLink.classList.remove('is-disabled')
+  }
   if (startCmd) {
     startCmd.textContent = `java -Xms2G -Xmx4G -XX:+UseG1GC -jar ${latest.jar.name} --nogui`
   }
 
-  const older = filtered.slice(1)
-  const headingEl = document.getElementById('builds-heading')
-  const countEl = document.getElementById('builds-count')
-  if (headingEl) headingEl.textContent = `Previous ${selectedVersion} Builds`
-  if (countEl) countEl.textContent = `${older.length} ${older.length === 1 ? 'build' : 'builds'}`
-
-  const listEl = document.getElementById('releases-list')
-  const toggleBtn = document.getElementById('toggle-older-builds') as HTMLButtonElement | null
-  if (!listEl) return
-
-  const visible = showAllBuilds ? older : older.slice(0, 5)
-  listEl.innerHTML = ''
-  if (visible.length === 0) {
-    const empty = document.createElement('p')
-    empty.className = 'download-meta'
-    empty.textContent = 'No older builds for this version.'
-    listEl.appendChild(empty)
-  } else {
-    for (const build of visible) {
-      listEl.appendChild(createBuildRow(build))
-    }
+  if (headingEl) {
+    headingEl.textContent = isDev
+      ? `Experimental ${selectedVersion}`
+      : `Builds for ${selectedVersion}`
+  }
+  if (countEl) {
+    countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'build' : 'builds'}`
   }
 
-  if (toggleBtn) {
-    if (older.length > 5) {
-      toggleBtn.hidden = false
-      toggleBtn.textContent = showAllBuilds
+  if (!listEl) return
+  const visible = showAllBuilds ? filtered : filtered.slice(0, 5)
+  listEl.innerHTML = ''
+  for (const build of visible) {
+    listEl.appendChild(createBuildRow(build))
+  }
+
+  if (olderBtn) {
+    if (filtered.length > 5) {
+      olderBtn.hidden = false
+      olderBtn.textContent = showAllBuilds
         ? 'Show fewer'
-        : `Show all ${older.length} older builds`
+        : `Show all ${filtered.length} builds`
     } else {
-      toggleBtn.hidden = true
+      olderBtn.hidden = true
     }
   }
 }
 
-function renderDevBuilds(): void {
-  const latestCard = document.getElementById('dev-latest-card')
-  const latestTitle = document.getElementById('dev-latest-title')
-  const latestDetails = document.getElementById('dev-latest-details')
-  const latestLink = document.getElementById('dev-latest-jar-link') as HTMLAnchorElement | null
-  const emptyMsg = document.getElementById('dev-empty-msg')
-
-  if (devBuilds.length === 0) {
-    if (latestCard) latestCard.hidden = true
-    if (emptyMsg) emptyMsg.hidden = false
-    return
-  }
-
-  const latestDev = devBuilds[0]
-  if (emptyMsg) emptyMsg.hidden = true
-  if (latestCard) latestCard.hidden = false
-  if (latestTitle) latestTitle.textContent = `Haybale ${latestDev.tag} (Dev)`
-  if (latestDetails) {
-    latestDetails.textContent = `${latestDev.jar.name} · ${formatBytes(latestDev.jar.size)} · ${formatDate(latestDev.publishedAt)}`
-  }
-  if (latestLink) latestLink.href = latestDev.jar.browser_download_url
+function setupChannelToggle(): void {
+  const btn = document.getElementById('toggle-channel')
+  if (!btn) return
+  btn.addEventListener('click', () => {
+    activeChannel = activeChannel === 'stable' ? 'dev' : 'stable'
+    showAllBuilds = false
+    renderActiveChannel()
+  })
 }
 
 function renderFallback(): void {
@@ -289,37 +348,23 @@ async function loadReleases(): Promise<void> {
       heroMeta.textContent = `${primaryBuild.jar.name} · ${formatBytes(primaryBuild.jar.size)} · Released ${formatDate(primaryBuild.publishedAt)}`
     }
 
-    if (stableBuilds.length > 0) {
-      const versions = Array.from(new Set(stableBuilds.map((b) => b.mcVersion)))
-      selectedVersion = versions[0]
+    const selectEl = document.getElementById('mc-version-select') as HTMLSelectElement | null
+    selectEl?.addEventListener('change', () => {
+      selectedVersion = selectEl.value
+      showAllBuilds = false
+      renderActiveChannel()
+    })
 
-      const selectEl = document.getElementById('mc-version-select') as HTMLSelectElement | null
-      if (selectEl) {
-        selectEl.innerHTML = ''
-        for (const v of versions) {
-          const opt = document.createElement('option')
-          opt.value = v
-          opt.textContent = v
-          selectEl.appendChild(opt)
-        }
-        selectEl.value = selectedVersion
-        selectEl.addEventListener('change', () => {
-          selectedVersion = selectEl.value
-          showAllBuilds = false
-          renderStableBuilds()
-        })
-      }
+    const olderBtn = document.getElementById('toggle-older-builds')
+    olderBtn?.addEventListener('click', () => {
+      showAllBuilds = !showAllBuilds
+      renderActiveChannel()
+    })
 
-      const toggleBtn = document.getElementById('toggle-older-builds')
-      toggleBtn?.addEventListener('click', () => {
-        showAllBuilds = !showAllBuilds
-        renderStableBuilds()
-      })
-
-      renderStableBuilds()
+    if (stableBuilds.length === 0 && devBuilds.length > 0) {
+      activeChannel = 'dev'
     }
-
-    renderDevBuilds()
+    renderActiveChannel()
   } catch {
     renderFallback()
   }
@@ -327,7 +372,7 @@ async function loadReleases(): Promise<void> {
 
 setupThemeToggle()
 setupTabs()
-setupDevToggle()
+setupChannelToggle()
 bindCopyButton('copy-cmd', 'start-command')
 bindCopyButton('copy-egg', 'egg-url')
 void loadReleases()
