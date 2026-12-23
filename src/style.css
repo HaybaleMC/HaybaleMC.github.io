@@ -219,7 +219,7 @@ code {
   height: 19px;
 }
 
-/* Language Picker */
+/* Language Picker (clean borderless icon matching header controls) */
 .lang-picker {
   position: relative;
 }
@@ -227,37 +227,28 @@ code {
 .lang-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 9px;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg-soft);
-  color: var(--text);
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 0.74rem;
-  font-weight: 600;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
   cursor: pointer;
-  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
 }
 
 .lang-btn svg {
-  width: 15px;
-  height: 15px;
-  color: var(--muted);
-  transition: color 0.18s ease;
+  width: 19px;
+  height: 19px;
 }
 
 .lang-btn:hover,
 .lang-btn[aria-expanded='true'] {
-  border-color: color-mix(in srgb, var(--brand) 48%, var(--border));
+  color: var(--brand);
   background: var(--brand-soft);
-  color: var(--brand);
-}
-
-.lang-btn:hover svg,
-.lang-btn[aria-expanded='true'] svg {
-  color: var(--brand);
+  border-color: color-mix(in srgb, var(--brand) 30%, transparent);
 }
 
 .lang-menu {
@@ -721,6 +712,250 @@ code {
 
 .console-cmd {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
+  color: var(--muted);
+}
+
+/* Live Telemetry (bStats) */
+.bstats-grid {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 18px;
+  align-items: stretch;
+}
+
+.bstats-card {
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.bstats-chart-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0 22px 20px;
+}
+
+.bstats-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  margin: 0 -22px 18px;
+  padding: 0 22px;
+}
+
+.bstats-updated {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bstats-headline {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.bstats-big-num {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.bstats-peak {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bstats-chart-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 176px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bstats-svg {
+  width: 100%;
+  height: 176px;
+  display: block;
+  overflow: visible;
+}
+
+.bstats-grid-line {
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.bstats-axis-label {
+  fill: var(--muted);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10px;
+}
+
+.bstats-area {
+  fill: url(#bstats-area-grad);
+}
+
+.bstats-line {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bstats-hover-line {
+  stroke: color-mix(in srgb, var(--brand) 45%, var(--border));
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.bstats-hover-dot {
+  fill: var(--brand);
+  stroke: var(--bg-soft);
+  stroke-width: 2;
+}
+
+.bstats-tooltip {
+  position: absolute;
+  top: 6px;
+  pointer-events: none;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.74rem;
+  color: var(--text-strong);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  z-index: 4;
+}
+
+.bstats-tooltip span {
+  color: var(--muted);
+  margin-left: 6px;
+}
+
+.bstats-empty {
+  font-size: 0.86rem;
+  color: var(--muted);
+  text-align: center;
+  padding: 24px 12px;
+}
+
+.bstats-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bstats-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.bstats-kpi {
+  padding: 18px 20px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.bstats-kpi-label {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.bstats-kpi-value {
+  display: block;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.bstats-breakdown-card {
+  flex: 1;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.bstats-subhead {
+  margin: 0 0 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.bstats-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.bstats-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bstats-bar-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.8rem;
+}
+
+.bstats-bar-name {
+  color: var(--text-strong);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bstats-bar-pct {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.74rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.bstats-bar-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--bg-alt);
+  overflow: hidden;
+}
+
+.bstats-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--brand);
+}
+
+.bstats-empty-inline {
+  font-size: 0.82rem;
   color: var(--muted);
 }
 
@@ -1434,6 +1669,10 @@ code {
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
+  }
+
+  .bstats-grid {
+    grid-template-columns: 1fr;
   }
 
   .cta-banner {

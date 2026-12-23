@@ -485,6 +485,9 @@ function setupLanguagePicker(): void {
     if (allBuilds.length > 0) {
       renderSelectedVersion()
     }
+    if (bstatsData) {
+      renderBStats()
+    }
     if (menuEl) {
       menuEl.querySelectorAll<HTMLButtonElement>('.lang-option').forEach((opt) => {
         opt.classList.toggle('is-active', opt.dataset.lang === currentLang)
@@ -842,6 +845,375 @@ function setupHeroSwirls(): void {
   }
 }
 
+interface BStatsPieEntry {
+  name: string
+  y: number
+}
+
+interface BStatsPayload {
+  pluginId: number
+  updatedAt: string | null
+  currentServers: number
+  currentPlayers: number
+  peakServers: number
+  peakPlayers: number
+  servers: [number, number][]
+  players: [number, number][]
+  minecraftVersions: BStatsPieEntry[]
+  compatibilityModes: BStatsPieEntry[]
+}
+
+const BSTATS_PLUGIN_ID = 36031
+const BSTATS_API_BASE = `https://bstats.org/api/v1/plugins/${BSTATS_PLUGIN_ID}/charts`
+
+let bstatsData: BStatsPayload | null = null
+let activeBStatsMetric: 'servers' | 'players' = 'servers'
+
+function downsamplePoints(points: [number, number][], maxPoints = 56): [number, number][] {
+  if (points.length <= maxPoints) return points
+  const step = (points.length - 1) / (maxPoints - 1)
+  const out: [number, number][] = []
+  for (let i = 0; i < maxPoints; i++) {
+    out.push(points[Math.round(i * step)])
+  }
+  return out
+}
+
+function cleanPieData(raw: unknown, limit = 4): BStatsPieEntry[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter(
+      (x): x is BStatsPieEntry =>
+        Boolean(x) && typeof (x as BStatsPieEntry).name === 'string' && typeof (x as BStatsPieEntry).y === 'number' && (x as BStatsPieEntry).y > 0,
+    )
+    .sort((a, b) => b.y - a.y)
+    .slice(0, limit)
+}
+
+function formatShortTime(ts: number): string {
+  const d = new Date(ts)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
+function formatTooltipDate(ts: number): string {
+  const d = new Date(ts)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
+function renderBStatsBars(containerId: string, entries: BStatsPieEntry[]): void {
+  const el = document.getElementById(containerId)
+  if (!el) return
+  el.innerHTML = ''
+
+  if (entries.length === 0) {
+    const empty = document.createElement('span')
+    empty.className = 'bstats-empty-inline'
+    empty.textContent = '—'
+    el.appendChild(empty)
+    return
+  }
+
+  const total = entries.reduce((sum, e) => sum + e.y, 0) || 1
+  for (const entry of entries) {
+    const pct = Math.round((entry.y / total) * 100)
+    const row = document.createElement('div')
+    row.className = 'bstats-bar-row'
+
+    const meta = document.createElement('div')
+    meta.className = 'bstats-bar-meta'
+
+    const name = document.createElement('span')
+    name.className = 'bstats-bar-name'
+    name.textContent = entry.name
+
+    const pctEl = document.createElement('span')
+    pctEl.className = 'bstats-bar-pct'
+    pctEl.textContent = `${pct}%`
+
+    meta.append(name, pctEl)
+
+    const track = document.createElement('div')
+    track.className = 'bstats-bar-track'
+    const fill = document.createElement('div')
+    fill.className = 'bstats-bar-fill'
+    fill.style.width = `${Math.max(4, pct)}%`
+    track.appendChild(fill)
+
+    row.append(meta, track)
+    el.appendChild(row)
+  }
+}
+
+function renderBStatsChart(series: [number, number][]): void {
+  const wrap = document.getElementById('bstats-chart')
+  if (!wrap) return
+  wrap.innerHTML = ''
+
+  if (series.length < 2) {
+    const empty = document.createElement('div')
+    empty.className = 'bstats-empty'
+    empty.textContent = t(currentLang, 'stats.unavailable')
+    wrap.appendChild(empty)
+    return
+  }
+
+  const W = 560
+  const H = 176
+  const padL = 32
+  const padR = 10
+  const padT = 12
+  const padB = 24
+  const plotW = W - padL - padR
+  const plotH = H - padT - padB
+
+  const maxVal = Math.max(1, ...series.map((p) => p[1]))
+  const minVal = 0
+  const span = Math.max(1, maxVal - minVal)
+
+  const coords = series.map(([ts, val], idx) => {
+    const x = padL + (idx / (series.length - 1)) * plotW
+    const y = padT + plotH - ((val - minVal) / span) * plotH
+    return { x, y, ts, val }
+  })
+
+  const linePath = coords.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
+  const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${coords[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`
+
+  const ns = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(ns, 'svg')
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`)
+  svg.setAttribute('class', 'bstats-svg')
+  svg.setAttribute('role', 'img')
+  svg.setAttribute('aria-label', `${activeBStatsMetric} trend`)
+
+  const defs = document.createElementNS(ns, 'defs')
+  const grad = document.createElementNS(ns, 'linearGradient')
+  grad.setAttribute('id', 'bstats-area-grad')
+  grad.setAttribute('x1', '0')
+  grad.setAttribute('y1', '0')
+  grad.setAttribute('x2', '0')
+  grad.setAttribute('y2', '1')
+  const stop1 = document.createElementNS(ns, 'stop')
+  stop1.setAttribute('offset', '0%')
+  stop1.setAttribute('stop-color', 'var(--brand)')
+  stop1.setAttribute('stop-opacity', '0.26')
+  const stop2 = document.createElementNS(ns, 'stop')
+  stop2.setAttribute('offset', '100%')
+  stop2.setAttribute('stop-color', 'var(--brand)')
+  stop2.setAttribute('stop-opacity', '0')
+  grad.append(stop1, stop2)
+  defs.appendChild(grad)
+  svg.appendChild(defs)
+
+  // Horizontal grid lines + y labels (0, mid, max)
+  const ticks = [0, Math.round(maxVal / 2), maxVal]
+  const seenTicks = new Set<number>()
+  for (const val of ticks) {
+    if (seenTicks.has(val)) continue
+    seenTicks.add(val)
+    const y = padT + plotH - ((val - minVal) / span) * plotH
+    const line = document.createElementNS(ns, 'line')
+    line.setAttribute('x1', String(padL))
+    line.setAttribute('x2', String(W - padR))
+    line.setAttribute('y1', y.toFixed(1))
+    line.setAttribute('y2', y.toFixed(1))
+    line.setAttribute('class', 'bstats-grid-line')
+    svg.appendChild(line)
+
+    const label = document.createElementNS(ns, 'text')
+    label.setAttribute('x', String(padL - 8))
+    label.setAttribute('y', (y + 3).toFixed(1))
+    label.setAttribute('text-anchor', 'end')
+    label.setAttribute('class', 'bstats-axis-label')
+    label.textContent = String(val)
+    svg.appendChild(label)
+  }
+
+  // X axis start / mid / end labels
+  const xIndices = [0, Math.floor((coords.length - 1) / 2), coords.length - 1]
+  for (const idx of xIndices) {
+    const p = coords[idx]
+    const label = document.createElementNS(ns, 'text')
+    label.setAttribute('x', p.x.toFixed(1))
+    label.setAttribute('y', String(H - 4))
+    label.setAttribute('text-anchor', idx === 0 ? 'start' : idx === coords.length - 1 ? 'end' : 'middle')
+    label.setAttribute('class', 'bstats-axis-label')
+    label.textContent = formatShortTime(p.ts)
+    svg.appendChild(label)
+  }
+
+  const area = document.createElementNS(ns, 'path')
+  area.setAttribute('d', areaPath)
+  area.setAttribute('class', 'bstats-area')
+  svg.appendChild(area)
+
+  const path = document.createElementNS(ns, 'path')
+  path.setAttribute('d', linePath)
+  path.setAttribute('class', 'bstats-line')
+  svg.appendChild(path)
+
+  // Interactive hover markers
+  const hoverLine = document.createElementNS(ns, 'line')
+  hoverLine.setAttribute('y1', String(padT))
+  hoverLine.setAttribute('y2', String(padT + plotH))
+  hoverLine.setAttribute('class', 'bstats-hover-line')
+  hoverLine.style.display = 'none'
+
+  const hoverDot = document.createElementNS(ns, 'circle')
+  hoverDot.setAttribute('r', '4')
+  hoverDot.setAttribute('class', 'bstats-hover-dot')
+  hoverDot.style.display = 'none'
+
+  svg.append(hoverLine, hoverDot)
+
+  const tooltip = document.createElement('div')
+  tooltip.className = 'bstats-tooltip'
+  tooltip.hidden = true
+
+  svg.addEventListener('pointermove', (e) => {
+    const rect = svg.getBoundingClientRect()
+    const relX = ((e.clientX - rect.left) / rect.width) * W
+    const ratio = Math.max(0, Math.min(1, (relX - padL) / plotW))
+    const idx = Math.round(ratio * (coords.length - 1))
+    const pt = coords[idx]
+    if (!pt) return
+
+    hoverLine.setAttribute('x1', pt.x.toFixed(1))
+    hoverLine.setAttribute('x2', pt.x.toFixed(1))
+    hoverLine.style.display = ''
+    hoverDot.setAttribute('cx', pt.x.toFixed(1))
+    hoverDot.setAttribute('cy', pt.y.toFixed(1))
+    hoverDot.style.display = ''
+
+    tooltip.hidden = false
+    tooltip.innerHTML = `${pt.val.toLocaleString()}<span>${formatTooltipDate(pt.ts)}</span>`
+    const leftPct = (pt.x / W) * 100
+    tooltip.style.left = `${Math.max(14, Math.min(86, leftPct))}%`
+  })
+
+  svg.addEventListener('pointerleave', () => {
+    hoverLine.style.display = 'none'
+    hoverDot.style.display = 'none'
+    tooltip.hidden = true
+  })
+
+  wrap.append(svg, tooltip)
+}
+
+function renderBStats(): void {
+  if (!bstatsData) return
+
+  const kpiServers = document.getElementById('bstats-kpi-servers')
+  const kpiPlayers = document.getElementById('bstats-kpi-players')
+  const activeValEl = document.getElementById('bstats-active-value')
+  const peakEl = document.getElementById('bstats-peak-label')
+
+  const hasData = bstatsData.servers.length > 0 || bstatsData.players.length > 0
+
+  if (kpiServers) kpiServers.textContent = hasData ? bstatsData.currentServers.toLocaleString() : '—'
+  if (kpiPlayers) kpiPlayers.textContent = hasData ? bstatsData.currentPlayers.toLocaleString() : '—'
+
+  const series = activeBStatsMetric === 'servers' ? bstatsData.servers : bstatsData.players
+  const current = activeBStatsMetric === 'servers' ? bstatsData.currentServers : bstatsData.currentPlayers
+  const peak = activeBStatsMetric === 'servers' ? bstatsData.peakServers : bstatsData.peakPlayers
+
+  if (activeValEl) activeValEl.textContent = hasData ? current.toLocaleString() : '—'
+  if (peakEl) peakEl.textContent = hasData ? t(currentLang, 'stats.peak', { n: peak.toLocaleString() }) : ''
+
+  renderBStatsChart(series)
+  renderBStatsBars('bstats-mc-bars', bstatsData.minecraftVersions)
+  renderBStatsBars('bstats-compat-bars', bstatsData.compatibilityModes)
+}
+
+async function fetchLiveBStatsFallback(): Promise<BStatsPayload | null> {
+  try {
+    const [serversRes, playersRes, mcRes, compatRes] = await Promise.all([
+      fetch(`${BSTATS_API_BASE}/servers/data/?maxElements=336`),
+      fetch(`${BSTATS_API_BASE}/players/data/?maxElements=336`),
+      fetch(`${BSTATS_API_BASE}/minecraft_version/data`).catch(() => null),
+      fetch(`${BSTATS_API_BASE}/compatibility_mode/data`).catch(() => null),
+    ])
+    if (!serversRes.ok || !playersRes.ok) return null
+
+    const serversRaw = (await serversRes.json()) as [number, number][]
+    const playersRaw = (await playersRes.json()) as [number, number][]
+    const mcRaw = mcRes && mcRes.ok ? await mcRes.json() : []
+    const compatRaw = compatRes && compatRes.ok ? await compatRes.json() : []
+
+    const servers = downsamplePoints(serversRaw)
+    const players = downsamplePoints(playersRaw)
+    return {
+      pluginId: BSTATS_PLUGIN_ID,
+      updatedAt: new Date().toISOString(),
+      currentServers: servers.length ? servers[servers.length - 1][1] : 0,
+      currentPlayers: players.length ? players[players.length - 1][1] : 0,
+      peakServers: servers.reduce((m, p) => Math.max(m, p[1]), 0),
+      peakPlayers: players.reduce((m, p) => Math.max(m, p[1]), 0),
+      servers,
+      players,
+      minecraftVersions: cleanPieData(mcRaw, 4),
+      compatibilityModes: cleanPieData(compatRaw, 4),
+    }
+  } catch {
+    return null
+  }
+}
+
+async function loadBStats(): Promise<void> {
+  if (!document.getElementById('bstats-chart')) return
+
+  const tabs = document.querySelectorAll<HTMLButtonElement>('.bstats-tab')
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const metric = tab.dataset.metric === 'players' ? 'players' : 'servers'
+      activeBStatsMetric = metric
+      tabs.forEach((el) => {
+        const active = el === tab
+        el.classList.toggle('is-active', active)
+        el.setAttribute('aria-selected', String(active))
+      })
+      renderBStats()
+    })
+  })
+
+  try {
+    const res = await fetch('/bstats.json')
+    if (res.ok) {
+      const json = (await res.json()) as BStatsPayload
+      if (json.updatedAt && json.servers.length > 0) {
+        bstatsData = json
+        renderBStats()
+        return
+      }
+    }
+  } catch {
+    // Fall through to live client fetch
+  }
+
+  const live = await fetchLiveBStatsFallback()
+  if (live) {
+    bstatsData = live
+    renderBStats()
+    return
+  }
+
+  bstatsData = {
+    pluginId: BSTATS_PLUGIN_ID,
+    updatedAt: null,
+    currentServers: 0,
+    currentPlayers: 0,
+    peakServers: 0,
+    peakPlayers: 0,
+    servers: [],
+    players: [],
+    minecraftVersions: [],
+    compatibilityModes: [],
+  }
+  renderBStats()
+}
+
 setupThemeToggle()
 setupLanguagePicker()
 setupTabs()
@@ -849,3 +1221,4 @@ setupHeroSwirls()
 bindCopyButton('copy-cmd', 'start-command')
 bindCopyButton('copy-egg', 'egg-url')
 void loadReleases()
+void loadBStats()

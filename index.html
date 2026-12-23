@@ -96,8 +96,14 @@
                 aria-label="Change language"
                 title="Language"
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".28"/><path fill="currentColor" d="M12 2.75C6.89137 2.75 2.75 6.89137 2.75 12C2.75 17.1086 6.89137 21.25 12 21.25C17.1086 21.25 21.25 17.1086 21.25 12C21.25 6.89137 17.1086 2.75 12 2.75ZM1.25 12C1.25 6.06294 6.06294 1.25 12 1.25C17.9371 1.25 22.75 6.06294 22.75 12C22.75 17.9371 17.9371 22.75 12 22.75C6.06294 22.75 1.25 17.9371 1.25 12Z"/><path fill="currentColor" d="M2 11.25H22V12.75H2V11.25Z"/><path fill="currentColor" d="M12 2.25C14.7 4.7 16.25 8.2 16.25 12C16.25 15.8 14.7 19.3 12 21.75L10.95 20.65C13.3 18.5 14.75 15.4 14.75 12C14.75 8.6 13.3 5.5 10.95 3.35L12 2.25Z"/><path fill="currentColor" d="M12 2.25L13.05 3.35C10.7 5.5 9.25 8.6 9.25 12C9.25 15.4 10.7 18.5 13.05 20.65L12 21.75C9.3 19.3 7.75 15.8 7.75 12C7.75 8.2 9.3 4.7 12 2.25Z"/></svg>
-                <span id="lang-code">EN</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m5 8 6 6" />
+                  <path d="m4 14 6-6 2-3" />
+                  <path d="M2 5h12" />
+                  <path d="M7 2h1" />
+                  <path d="m22 22-5-10-5 10" />
+                  <path d="M14 18h6" />
+                </svg>
               </button>
               <div id="lang-menu" class="lang-menu" role="menu" hidden></div>
             </div>
@@ -280,6 +286,95 @@
             <div class="console-foot">
               <a href="https://haybalemc.github.io/docs/guide/commands" data-i18n="preview.commands">Commands Reference →</a>
               <a href="https://haybalemc.github.io/docs/compatibility/plugins" data-i18n="preview.plugins">Tested Plugins →</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section bstats-section" aria-labelledby="bstats-heading">
+        <div class="container">
+          <div class="cfg-head">
+            <div>
+              <h2 id="bstats-heading" data-i18n="stats.title">Live telemetry</h2>
+              <p class="section-desc" data-i18n="stats.desc">
+                Active servers and players reporting anonymously via bStats.
+              </p>
+            </div>
+            <a
+              class="text-link"
+              href="https://bstats.org/plugin/server-implementation/Haybale/36031"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <span data-i18n="stats.viewAll">View on bStats →</span>
+            </a>
+          </div>
+
+          <div class="bstats-grid">
+            <div class="bstats-card bstats-chart-card">
+              <div class="bstats-card-top">
+                <div class="preview-tabs" role="tablist" aria-label="Telemetry metric">
+                  <button
+                    class="preview-tab bstats-tab is-active"
+                    type="button"
+                    role="tab"
+                    aria-selected="true"
+                    data-metric="servers"
+                    data-i18n="stats.servers"
+                  >
+                    Servers
+                  </button>
+                  <button
+                    class="preview-tab bstats-tab"
+                    type="button"
+                    role="tab"
+                    aria-selected="false"
+                    data-metric="players"
+                    data-i18n="stats.players"
+                  >
+                    Players
+                  </button>
+                </div>
+                <span id="bstats-updated" class="bstats-updated" data-i18n="stats.window">Last 7 days</span>
+              </div>
+
+              <div class="bstats-headline">
+                <span id="bstats-active-value" class="bstats-big-num">—</span>
+                <span id="bstats-peak-label" class="bstats-peak"></span>
+              </div>
+
+              <div id="bstats-chart" class="bstats-chart-wrap" aria-live="polite">
+                <div class="bstats-empty" data-i18n="stats.loading">Loading bStats metrics…</div>
+              </div>
+            </div>
+
+            <div class="bstats-side">
+              <div class="bstats-kpi-grid">
+                <div class="bstats-kpi">
+                  <span class="bstats-kpi-label" data-i18n="stats.activeServers">Active servers</span>
+                  <span id="bstats-kpi-servers" class="bstats-kpi-value">—</span>
+                </div>
+                <div class="bstats-kpi">
+                  <span class="bstats-kpi-label" data-i18n="stats.onlinePlayers">Online players</span>
+                  <span id="bstats-kpi-players" class="bstats-kpi-value">—</span>
+                </div>
+              </div>
+
+              <div class="bstats-card bstats-breakdown-card">
+                <div class="bstats-breakdown-group">
+                  <h3 class="bstats-subhead" data-i18n="stats.mcVersions">Minecraft versions</h3>
+                  <div id="bstats-mc-bars" class="bstats-bars">
+                    <span class="bstats-empty-inline">—</span>
+                  </div>
+                </div>
+
+                <div class="bstats-breakdown-group">
+                  <h3 class="bstats-subhead" data-i18n="stats.compatModes">Compatibility modes</h3>
+                  <div id="bstats-compat-bars" class="bstats-bars">
+                    <span class="bstats-empty-inline">—</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
