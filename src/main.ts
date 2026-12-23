@@ -12,6 +12,7 @@ interface ReleaseAsset {
   name: string
   browser_download_url: string
   size: number
+  updated_at?: string
 }
 
 interface GitHubRelease {
@@ -65,8 +66,8 @@ const TAGS_API = `https://api.github.com/repos/${REPO}/tags?per_page=30`
 const MAIN_COMMITS_API = `https://api.github.com/repos/${REPO}/commits?sha=main&per_page=100`
 const DEV_COMMITS_API = `https://api.github.com/repos/${REPO}/commits?sha=dev/26.4&per_page=40`
 const RELEASES_PAGE = `${REPO_URL}/releases`
-const CACHE_KEY = 'haybale-downloads-cache-v2'
-const CACHE_TTL_MS = 5 * 60 * 1000
+const CACHE_KEY = 'haybale-downloads-cache-v3'
+const CACHE_TTL_MS = 60 * 1000
 const INITIAL_VISIBLE_BUILDS = 8
 const MAX_COMMITS_PER_BUILD = 3
 
@@ -195,6 +196,11 @@ function attachCommits(
   }
 }
 
+function parseBuildNumber(tag: string): number {
+  const m = /-(\d+)$/.exec(tag)
+  return m ? Number.parseInt(m[1], 10) : -1
+}
+
 function parseReleases(payload: CachedPayload): ParsedBuild[] {
   const parsed: ParsedBuild[] = []
   for (const release of payload.releases) {
@@ -207,13 +213,25 @@ function parseReleases(payload: CachedPayload): ParsedBuild[] {
     parsed.push({
       mcVersion: match ? match[1] : '26.3',
       tag: release.tag_name,
-      publishedAt: release.published_at,
+      publishedAt: isDev && jar.updated_at ? jar.updated_at : release.published_at,
       isDev,
       jar,
       commits: [],
       totalCommits: 0,
     })
   }
+  // Sort newest first: numeric build number descending within the same MC version, then timestamp descending
+  parsed.sort((a, b) => {
+    const timeDiff = Date.parse(b.publishedAt) - Date.parse(a.publishedAt)
+    if (a.mcVersion === b.mcVersion) {
+      const numA = parseBuildNumber(a.tag)
+      const numB = parseBuildNumber(b.tag)
+      if (numA >= 0 && numB >= 0 && numA !== numB) {
+        return numB - numA
+      }
+    }
+    return Number.isNaN(timeDiff) ? 0 : timeDiff
+  })
   attachCommits(parsed, payload.tags, payload.mainCommits, payload.devCommits)
   return parsed
 }
