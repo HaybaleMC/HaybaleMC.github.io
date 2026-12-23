@@ -1690,20 +1690,53 @@ code {
   }
 }
 
+@media (max-width: 720px) {
+  .header-inner {
+    height: auto;
+    padding: 10px 0 0;
+    flex-wrap: wrap;
+    row-gap: 8px;
+    gap: 8px 12px;
+  }
+
+  .brand {
+    order: 1;
+  }
+
+  .brand-logo {
+    width: 36px;
+    height: 36px;
+  }
+
+  .nav {
+    display: contents;
+  }
+
+  .nav-controls {
+    order: 2;
+    margin-left: auto;
+    gap: 4px;
+  }
+
+  .nav-divider {
+    display: none;
+  }
+
+  .nav-links {
+    order: 3;
+    flex-basis: 100%;
+    padding: 8px 0 10px;
+    border-top: 1px solid var(--border-subtle);
+    gap: 18px;
+  }
+}
+
 @media (max-width: 640px) {
   .feature-strip {
     grid-template-columns: 1fr;
   }
   .container {
     padding: 0 20px;
-  }
-
-  .nav {
-    gap: 12px;
-  }
-
-  .nav-links {
-    gap: 14px;
   }
 
   .dl-hero-card {

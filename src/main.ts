@@ -879,6 +879,8 @@ interface BStatsPayload {
   players: [number, number][]
   minecraftVersions: BStatsPieEntry[]
   compatibilityModes: BStatsPieEntry[]
+  javaVersions?: BStatsPieEntry[]
+  operatingSystems?: BStatsPieEntry[]
 }
 
 const BSTATS_PLUGIN_ID = 36031
@@ -1133,7 +1135,14 @@ function renderBStats(): void {
   if (kpiServers) kpiServers.textContent = hasData ? bstatsData.currentServers.toLocaleString() : '—'
   if (kpiPlayers) kpiPlayers.textContent = hasData ? bstatsData.currentPlayers.toLocaleString() : '—'
 
-  const series = activeBStatsMetric === 'servers' ? bstatsData.servers : bstatsData.players
+  const rawSeries = activeBStatsMetric === 'servers' ? bstatsData.servers : bstatsData.players
+  // If players has no points yet while servers has a valid series, plot a clean zero baseline
+  const series: [number, number][] =
+    rawSeries.length >= 2
+      ? rawSeries
+      : activeBStatsMetric === 'players' && bstatsData.servers.length >= 2
+        ? bstatsData.servers.map(([ts]) => [ts, 0])
+        : rawSeries
   const current = activeBStatsMetric === 'servers' ? bstatsData.currentServers : bstatsData.currentPlayers
   const peak = activeBStatsMetric === 'servers' ? bstatsData.peakServers : bstatsData.peakPlayers
 
@@ -1141,8 +1150,38 @@ function renderBStats(): void {
   if (peakEl) peakEl.textContent = hasData ? t(currentLang, 'stats.peak', { n: peak.toLocaleString() }) : ''
 
   renderBStatsChart(series)
-  renderBStatsBars('bstats-mc-bars', bstatsData.minecraftVersions)
-  renderBStatsBars('bstats-compat-bars', bstatsData.compatibilityModes)
+
+  // Show available breakdown groups cleanly (falling back to Java/OS if custom pie charts aren't populated yet)
+  const primaryEntries =
+    bstatsData.minecraftVersions.length > 0
+      ? bstatsData.minecraftVersions
+      : (bstatsData.javaVersions ?? [])
+  const secondaryEntries =
+    bstatsData.compatibilityModes.length > 0
+      ? bstatsData.compatibilityModes
+      : (bstatsData.operatingSystems ?? [])
+
+  const mcHeading = document.querySelector<HTMLElement>('#bstats-mc-bars')?.previousElementSibling as HTMLElement | null
+  const compatHeading = document.querySelector<HTMLElement>('#bstats-compat-bars')?.previousElementSibling as HTMLElement | null
+  if (mcHeading) {
+    mcHeading.textContent =
+      bstatsData.minecraftVersions.length > 0 ? t(currentLang, 'stats.mcVersions') : 'Java runtime'
+  }
+  if (compatHeading) {
+    compatHeading.textContent =
+      bstatsData.compatibilityModes.length > 0 ? t(currentLang, 'stats.compatModes') : 'Operating system'
+  }
+
+  const breakdownCard = document.querySelector<HTMLElement>('.bstats-breakdown-card')
+  const mcGroup = document.getElementById('bstats-mc-bars')?.closest<HTMLElement>('.bstats-breakdown-group')
+  const compatGroup = document.getElementById('bstats-compat-bars')?.closest<HTMLElement>('.bstats-breakdown-group')
+
+  if (mcGroup) mcGroup.hidden = primaryEntries.length === 0
+  if (compatGroup) compatGroup.hidden = secondaryEntries.length === 0
+  if (breakdownCard) breakdownCard.hidden = primaryEntries.length === 0 && secondaryEntries.length === 0
+
+  renderBStatsBars('bstats-mc-bars', primaryEntries)
+  renderBStatsBars('bstats-compat-bars', secondaryEntries)
 }
 
 async function fetchLiveBStatsFallback(): Promise<BStatsPayload | null> {
