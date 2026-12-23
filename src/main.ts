@@ -376,7 +376,7 @@ function renderSelectedVersion(): void {
     badgeEl.textContent = isDev ? t(currentLang, 'dl.latestExp') : t(currentLang, 'dl.latestStable')
   }
   if (titleEl) {
-    titleEl.textContent = `Haybale ${latest.mcVersion} · ${latest.tag}`
+    titleEl.textContent = `Haybale ${latest.tag}`
   }
   if (detailsEl) {
     detailsEl.textContent = `${t(currentLang, 'dl.released')} ${formatDate(latest.publishedAt)}`
