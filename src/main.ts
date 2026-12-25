@@ -47,6 +47,7 @@ interface ParsedBuild {
   isDev: boolean
   jar: ReleaseAsset
   commits: CommitInfo[]
+  allCommits: CommitInfo[]
   totalCommits: number
   compareUrl?: string
 }
@@ -181,6 +182,7 @@ function attachCommits(
         const chosen = meaningful.length > 0 ? meaningful : slice
 
         build.totalCommits = chosen.length
+        build.allCommits = chosen
         build.commits = chosen.slice(0, MAX_COMMITS_PER_BUILD)
       } else {
         // Fallback: try matching in the other branch list before emitting short SHA only
@@ -188,7 +190,9 @@ function attachCommits(
         const altMap = build.isDev ? mainIndex : devIndex
         const altIdx = altMap.get(sha)
         if (altIdx !== undefined) {
-          build.commits = [toCommitInfo(altList[altIdx])]
+          const single = [toCommitInfo(altList[altIdx])]
+          build.allCommits = single
+          build.commits = single
           build.totalCommits = 1
         }
       }
@@ -217,6 +221,7 @@ function parseReleases(payload: CachedPayload): ParsedBuild[] {
       isDev,
       jar,
       commits: [],
+      allCommits: [],
       totalCommits: 0,
     })
   }
@@ -400,19 +405,16 @@ function renderSelectedVersion(): void {
     detailsEl.textContent = `${t(currentLang, 'dl.released')} ${formatDate(latest.publishedAt)}`
   }
   if (commitEl) {
-    const headCommit = latest.commits[0]
-    if (headCommit) {
+    const heroCommits = latest.allCommits.length > 0 ? latest.allCommits : latest.commits
+    if (heroCommits.length > 0) {
       commitEl.hidden = false
       commitEl.innerHTML = ''
-      const msg = document.createElement('span')
-      msg.textContent = headCommit.message
-      const sha = document.createElement('a')
-      sha.className = 'commit-sha'
-      sha.href = `${REPO_URL}/commit/${headCommit.sha}`
-      sha.target = '_blank'
-      sha.rel = 'noreferrer'
-      sha.textContent = headCommit.shortSha
-      commitEl.append(msg, sha)
+      const ul = document.createElement('ul')
+      ul.className = 'commit-list'
+      for (const c of heroCommits) {
+        ul.appendChild(createCommitEntry(c))
+      }
+      commitEl.appendChild(ul)
     } else {
       commitEl.hidden = true
     }
