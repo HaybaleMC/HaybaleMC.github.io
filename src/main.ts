@@ -471,6 +471,11 @@ function updateHeroDownloadLabel(): void {
   heroDownload.textContent = primaryBuild
     ? `${t(currentLang, 'hero.download')} ${primaryBuild.tag}`
     : t(currentLang, 'hero.download')
+
+  const previewVersion = document.getElementById('preview-version')
+  if (previewVersion && primaryBuild) {
+    previewVersion.textContent = `Haybale ${primaryBuild.tag.replace(/^v/i, '')}`
+  }
 }
 
 function setupThemeToggle(): void {
