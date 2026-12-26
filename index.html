@@ -6,7 +6,7 @@
     <title>Haybale — Region-threaded Minecraft</title>
     <meta
       name="description"
-      content="Haybale is a region-threaded Minecraft 26.3 server fork of Canvas with Paper/Bukkit plugin compatibility, SMP-safe performance tuning, and per-plugin error diagnostics."
+      content="Haybale is a region-threaded Minecraft 26.4.1 server fork of Canvas with Paper/Bukkit plugin compatibility, SMP-safe performance tuning, and per-plugin error diagnostics."
     />
     <meta
       name="keywords"
@@ -16,7 +16,7 @@
     <meta name="robots" content="index, follow" />
     <meta property="og:site_name" content="Haybale" />
     <meta property="og:title" content="Haybale — Region-threaded Minecraft" />
-    <meta property="og:description" content="Haybale is a region-threaded Minecraft 26.3 server fork of Canvas with Paper/Bukkit plugin compatibility, SMP-safe performance tuning, and per-plugin error diagnostics." />
+    <meta property="og:description" content="Haybale is a region-threaded Minecraft 26.4.1 server fork of Canvas with Paper/Bukkit plugin compatibility, SMP-safe performance tuning, and per-plugin error diagnostics." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://haybalemc.github.io/" />
     <meta property="og:image" content="https://haybalemc.github.io/og-banner.png" />
@@ -27,7 +27,7 @@
     <meta property="og:image:alt" content="Haybale — Region-threaded Minecraft" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Haybale — Region-threaded Minecraft" />
-    <meta name="twitter:description" content="Region-threaded Minecraft 26.3 server fork of Canvas with Paper/Bukkit plugin compatibility and SMP-safe performance defaults." />
+    <meta name="twitter:description" content="Region-threaded Minecraft 26.4.1 server fork of Canvas with Paper/Bukkit plugin compatibility and SMP-safe performance defaults." />
     <meta name="twitter:image" content="https://haybalemc.github.io/og-banner.png" />
     <meta name="theme-color" content="#e5a94c" />
     <script type="application/ld+json">
@@ -39,7 +39,7 @@
         "operatingSystem": "Linux, Windows, macOS",
         "url": "https://haybalemc.github.io/",
         "downloadUrl": "https://haybalemc.github.io/downloads/",
-        "softwareVersion": "26.3",
+        "softwareVersion": "26.4.1",
         "license": "https://www.gnu.org/licenses/gpl-3.0.en.html",
         "description": "Region-threaded Minecraft server fork of Canvas with Paper/Bukkit plugin compatibility, SMP-safe performance defaults, and per-plugin error diagnostics."
       }
@@ -159,13 +159,13 @@
 
         <div class="container">
           <div class="hero-content">
-            <span class="hero-tag" data-i18n="hero.tag">26.3 stable</span>
+            <span id="hero-tag" class="hero-tag" data-i18n="hero.tag">26.4.1 stable</span>
             <h1>
               <span class="h1-line" data-i18n="hero.h1a">Region-threaded Minecraft,</span>
               <span class="h1-line h1-accent" data-i18n="hero.h1b">without breaking your plugins.</span>
             </h1>
-            <p class="lead" data-i18n="hero.lead">
-              Haybale is a Minecraft 26.3 fork of Canvas that brings practical Paper/Bukkit plugin
+            <p id="hero-lead" class="lead" data-i18n="hero.lead">
+              Haybale is a Minecraft 26.4.1 fork of Canvas that brings practical Paper/Bukkit plugin
               compatibility and per-plugin error diagnostics without weakening thread safety.
             </p>
             <div class="hero-actions">
@@ -283,7 +283,7 @@
                   /haybale diagnostics
                 </button>
               </div>
-              <span class="console-cmd">26.3</span>
+              <span id="console-mc-version" class="console-cmd">26.4.1</span>
             </div>
 
             <pre id="preview-config" class="console-body"><code><span class="c-muted">compatibility:</span>

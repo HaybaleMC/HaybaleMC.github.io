@@ -65,7 +65,7 @@ const REPO_URL = `https://github.com/${REPO}`
 const RELEASES_API = `https://api.github.com/repos/${REPO}/releases?per_page=30`
 const TAGS_API = `https://api.github.com/repos/${REPO}/tags?per_page=30`
 const MAIN_COMMITS_API = `https://api.github.com/repos/${REPO}/commits?sha=main&per_page=100`
-const DEV_COMMITS_API = `https://api.github.com/repos/${REPO}/commits?sha=dev/26.4&per_page=40`
+const DEV_COMMITS_API = `https://api.github.com/repos/${REPO}/commits?sha=ver/26.3&per_page=40`
 const RELEASES_PAGE = `${REPO_URL}/releases`
 const CACHE_KEY = 'haybale-downloads-cache-v3'
 const CACHE_TTL_MS = 60 * 1000
@@ -163,8 +163,9 @@ function attachCommits(
 
       if (!sha) continue
 
-      const commitsList = build.isDev ? devCommits : mainCommits
-      const indexMap = build.isDev ? devIndex : mainIndex
+      const preferAlt = build.mcVersion === '26.3' && devIndex.has(sha)
+      const commitsList = preferAlt ? devCommits : mainCommits
+      const indexMap = preferAlt ? devIndex : mainIndex
       const startIdx = indexMap.get(sha)
 
       if (startIdx !== undefined) {
@@ -186,8 +187,8 @@ function attachCommits(
         build.commits = chosen.slice(0, MAX_COMMITS_PER_BUILD)
       } else {
         // Fallback: try matching in the other branch list before emitting short SHA only
-        const altList = build.isDev ? mainCommits : devCommits
-        const altMap = build.isDev ? mainIndex : devIndex
+        const altList = preferAlt ? mainCommits : devCommits
+        const altMap = preferAlt ? mainIndex : devIndex
         const altIdx = altMap.get(sha)
         if (altIdx !== undefined) {
           const single = [toCommitInfo(altList[altIdx])]
@@ -465,16 +466,33 @@ function renderSelectedVersion(): void {
 function updateHeroDownloadLabel(): void {
   const heroDownload = document.getElementById('hero-download') as HTMLAnchorElement | null
   if (!heroDownload) return
-  const stableBuilds = allBuilds.filter((b) => !b.isDev)
+  const stableBuilds = allBuilds
+    .filter((b) => !b.isDev)
+    .sort((a, b) => compareVersionsAsc(b.mcVersion, a.mcVersion))
   const primaryBuild = stableBuilds[0] ?? allBuilds[0]
   heroDownload.href = '/downloads/'
   heroDownload.textContent = primaryBuild
     ? `${t(currentLang, 'hero.download')} ${primaryBuild.tag}`
     : t(currentLang, 'hero.download')
 
-  const previewVersion = document.getElementById('preview-version')
-  if (previewVersion && primaryBuild) {
-    previewVersion.textContent = `Haybale ${primaryBuild.tag.replace(/^v/i, '')}`
+  if (primaryBuild) {
+    const mcVer = primaryBuild.mcVersion
+    const heroTag = document.getElementById('hero-tag')
+    if (heroTag) {
+      heroTag.textContent = t(currentLang, 'hero.tag').replace(/[0-9]+(?:\.[0-9]+)+/, mcVer)
+    }
+    const heroLead = document.getElementById('hero-lead')
+    if (heroLead) {
+      heroLead.textContent = t(currentLang, 'hero.lead').replace(/[0-9]+(?:\.[0-9]+)+/, mcVer)
+    }
+    const consoleMcVer = document.getElementById('console-mc-version')
+    if (consoleMcVer) {
+      consoleMcVer.textContent = mcVer
+    }
+    const previewVersion = document.getElementById('preview-version')
+    if (previewVersion) {
+      previewVersion.textContent = `Haybale ${primaryBuild.tag.replace(/^v/i, '')}`
+    }
   }
 }
 
