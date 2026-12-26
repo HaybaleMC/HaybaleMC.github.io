@@ -731,13 +731,14 @@ async function loadReleases(): Promise<void> {
 
     updateHeroDownloadLabel()
 
-    // Sort all Minecraft versions ascending (e.g. 26.3 -> 26.4 -> 26.4.1), defaulting to newest stable
-    versionOrder = Array.from(new Set(allBuilds.map((b) => b.mcVersion))).sort(compareVersionsAsc)
+    // Sort all Minecraft versions descending (newest left -> oldest right, e.g. 26.4.1 -> 26.3), defaulting to newest stable
+    versionOrder = Array.from(new Set(allBuilds.map((b) => b.mcVersion))).sort((a, b) =>
+      compareVersionsAsc(b, a),
+    )
     const stableVersions = versionOrder.filter((v) =>
       allBuilds.some((b) => b.mcVersion === v && !b.isDev),
     )
-    selectedVersion =
-      stableVersions[stableVersions.length - 1] ?? versionOrder[versionOrder.length - 1]
+    selectedVersion = stableVersions[0] ?? versionOrder[0]
 
     const olderBtn = document.getElementById('toggle-older-builds')
     olderBtn?.addEventListener('click', () => {
